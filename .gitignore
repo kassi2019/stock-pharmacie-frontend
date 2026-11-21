@@ -28,3 +28,5 @@ dist-ssr
 # Certificat HTTPS de la pharmacie (clé privée : ne jamais publier)
 certificats/
 public/pharmastock-ca.crt
+dist-serveur
+*.tgz
