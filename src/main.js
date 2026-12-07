@@ -10,6 +10,7 @@ import router from './router'
 import store from './store'
 import { definirDeconnexion } from './services/api'
 import { siImprimer, siModif } from './utils/droits'
+import { installerDouchette } from './utils/douchette'
 
 // Session expirée : retour à l'écran de connexion
 definirDeconnexion(() => {
@@ -26,6 +27,9 @@ createApp(App)
   .directive('si-modif', siModif)
   .directive('si-imprimer', siImprimer)
   .mount('#app')
+
+// Douchette : un scan est reconnu partout, même hors du champ code-barres
+installerDouchette()
 
 // Application installable sur téléphone et ordinateur (§ 17)
 enregistrerServiceWorker()

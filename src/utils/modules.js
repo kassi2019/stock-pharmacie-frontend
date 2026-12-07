@@ -130,11 +130,26 @@ export const MODULES = [
   {
     route: "paie",
     droits: [...VIM, 'VALIDER'],
+    accesAussi: ["paieParametres"],
     titre: "Gestion de la paie",
     court: "Paie",
     icone: "portefeuille",
     description:
       "Salaires de base, bulletins mensuels avec primes et retenues, validation et paiement du personnel.",
+    chapitre: "Complément",
+    lot: 6,
+    disponible: true,
+  },
+  {
+    // Bouton « Paramètres » de la paie : libellés des primes et retenues (pas de tuile)
+    route: "paieParametres",
+    droits: ['VOIR', 'MODIFIER'],
+    tuile: false,
+    titre: "Paramètres de la paie",
+    court: "Paramètres paie",
+    icone: "reglages",
+    description:
+      "Libellés des primes et des retenues proposés dans les bulletins (Voir = consulter, Modifier = gérer la liste).",
     chapitre: "Complément",
     lot: 6,
     disponible: true,

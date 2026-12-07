@@ -19,8 +19,30 @@
 /** Préfixes d'identification ajoutés par certains lecteurs (]d2 = Data Matrix GS1, ]C1 = GS1-128…). */
 const PREFIXE_AIM = /^\][A-Za-z]\d/
 
+/**
+ * Douchette réglée en clavier QWERTY sur un PC AZERTY : les chiffres arrivent
+ * en « à&é"'(-è_ç » (touches sans Maj). On les remet en chiffres.
+ */
+const AZERTY = { '&': '1', 'é': '2', '"': '3', "'": '4', '(': '5', '-': '6', 'è': '7', '_': '8', 'ç': '9', 'à': '0' }
+const SIGNES_AZERTY = /[&é"'(è_çà]/
+const tousAzerty = (t) => [...t].every((c) => c in AZERTY)
+const enChiffres = (t) => [...t].map((c) => AZERTY[c]).join('')
+
+/** Vrai si le texte ressemble à des chiffres tapés avec le mauvais clavier. */
+export function clavierMalRegle(texte) {
+  const t = String(texte ?? '').trim()
+  if (!SIGNES_AZERTY.test(t)) return false
+  // Code entier en chiffres (EAN…) ou début d'un Data Matrix GS1 (01 + GTIN, suivi de lettres)
+  return tousAzerty(t) || (t.length > 16 && t.startsWith('à&') && tousAzerty(t.slice(0, 16)))
+}
+
+function corrigerClavier(texte) {
+  if (!clavierMalRegle(texte)) return texte
+  return tousAzerty(texte) ? enChiffres(texte) : enChiffres(texte.slice(0, 16)) + texte.slice(16)
+}
+
 export function normaliserCode(texte) {
-  let code = String(texte ?? '')
+  let code = corrigerClavier(String(texte ?? '').trim())
     .replace(PREFIXE_AIM, '')
     .replace(/\s+/g, '') // (le séparateur GS1 \u001d n'est pas un espace : il est gardé)
   // GS1 (Data Matrix, GS1-128) : identifiant d'application 01 = GTIN sur 14 chiffres

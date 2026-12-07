@@ -30,6 +30,9 @@
     - colonnes-pdf   : [{ titre, valeur: (ligne) => texte, droite?: true }] ;
     - lignes         : lignes à mettre dans le PDF (celles affichées à l'écran) ;
     - libelle-pdf    : texte du bouton (« PDF » par défaut) ;
+    - colonnes-excel : [{ titre, type: 'texte'|'centre'|'montant'|'nombre'|'date', valeur, total? }]
+                       pour un Excel MIS EN FORME (utils/excelMisEnForme.js, ex. paie) ;
+    - periode-excel  : période écrite dans le bandeau de cet Excel ;
     - colonnes-import: colonnes attendues dans le fichier (voir utils/importFichier.js).
                        Si absent, le bouton « Importer » n'est pas affiché ;
     - importer-ligne : fonction async (valeurs) => 'cree' | 'modifie'
@@ -202,6 +205,7 @@ import Icone from '@/components/Icone.vue'
 import FenetreModale from '@/components/FenetreModale.vue'
 import { exporterPdf } from '@/utils/exportPdf'
 import { exporterExcel } from '@/utils/exportExcel'
+import { exporterExcelMisEnForme } from '@/utils/excelMisEnForme'
 import { lireFichier, telechargerModele } from '@/utils/importFichier'
 
 const props = defineProps({
@@ -216,6 +220,13 @@ const props = defineProps({
   libellePdf: { type: String, default: 'PDF' },
   /** Bouton « Excel » (mêmes colonnes que le PDF, § 15) */
   excel: { type: Boolean, default: true },
+  /**
+   * Colonnes de l'Excel MIS EN FORME (utils/excelMisEnForme.js : bandeau, bordures,
+   * montants en nombres, total en formules) ; sinon l'Excel reprend les colonnes du PDF.
+   */
+  colonnesExcel: { type: Array, default: null },
+  /** Période affichée dans le bandeau de l'Excel mis en forme */
+  periodeExcel: { type: String, default: '' },
 })
 const emit = defineEmits(['importe'])
 
@@ -247,6 +258,16 @@ async function telechargerPdf() {
 async function telechargerExcel() {
   exportEnCours.value = true
   try {
+    if (props.colonnesExcel) {
+      await exporterExcelMisEnForme({
+        titre: props.titre,
+        periode: props.periodeExcel || props.sousTitre,
+        colonnes: props.colonnesExcel,
+        lignes: props.lignes,
+        nomFichier: props.nomFichier,
+      })
+      return
+    }
     await exporterExcel({
       titre: props.titre,
       sousTitre: props.sousTitre,

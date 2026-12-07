@@ -13,6 +13,8 @@
   téléphone (écran Codes-barres) et elles s'ajoutent AUSSITÔT ici.
   À la validation, le serveur sort le stock en FEFO (lot le plus proche de la
   péremption d'abord, jamais un lot périmé) puis ouvre la fiche de la dispensation.
+  TICKET DE CAISSE : imprimé aussitôt sur l'imprimante thermique si le poste a
+  l'agent d'impression et que l'impression automatique est active (utils/ticket.js).
   =============================================================================
 -->
 <template>
@@ -133,6 +135,7 @@ import api from '@/services/api'
 import EtatBadge from '@/components/EtatBadge.vue'
 import { montant, quantite } from '@/utils/format'
 import { utiliserActualisation } from '@/utils/actualisation'
+import { imprimerTicketDispensation } from '@/utils/ticket'
 
 const store = useStore()
 const router = useRouter()
@@ -241,6 +244,19 @@ const {
   surCode: ajouterParCode,
 })
 
+/** Ticket de caisse après la vente : ne bloque jamais la caisse (erreur seulement signalée). */
+let absenceSignalee = false
+function imprimerTicketAuto(d) {
+  imprimerTicketDispensation(d, { automatique: true })
+    .then((resultat) => {
+      if (resultat === 'absent' && !absenceSignalee) {
+        absenceSignalee = true
+        store.dispatch('notifications/info', "Ticket non imprimé : pas d'agent d'impression sur ce poste. Bouton « Ticket de caisse » sur la fiche.")
+      }
+    })
+    .catch((e) => store.dispatch('notifications/erreur', `Ticket non imprimé : ${e.message}`))
+}
+
 async function valider() {
   enregistrement.value = true
   try {
@@ -249,6 +265,7 @@ async function valider() {
     })
     if (telephoneActif.value) arreterTelephone()
     store.dispatch('notifications/succes', `Dispensation ${d.numero} validée.`)
+    imprimerTicketAuto(d)
     router.push({ name: 'dispensation-fiche', params: { id: d.id } })
   } catch (e) {
     store.dispatch('notifications/erreurApi', e)

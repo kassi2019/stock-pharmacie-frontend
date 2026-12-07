@@ -116,6 +116,7 @@ import { listerParametres, modifierParametre } from '@/api/parametrage'
 import Icone from '@/components/Icone.vue'
 import ListeDeroulante from '@/components/ListeDeroulante.vue'
 import { CLES_SAUVEGARDE } from '@/utils/sauvegardes'
+import { CLES_TICKET } from '@/utils/ticket'
 
 const OUI_NON = [
   { id: 'true', libelle: 'Oui' },
@@ -157,8 +158,8 @@ const chargement = ref(false)
 const enregistrement = ref(null)
 const enregistrementFiche = ref(false)
 
-// Les réglages de sauvegarde sont dans l'onglet « Sauvegardes »
-const reglages = computed(() => parametres.value.filter((p) => !CHAMPS_FICHE.includes(p.cle) && !CLES_SAUVEGARDE.includes(p.cle)))
+// Les réglages de sauvegarde et du ticket ont leur propre onglet (« Sauvegardes », « Caisse et périphériques »)
+const reglages = computed(() => parametres.value.filter((p) => !CHAMPS_FICHE.includes(p.cle) && !CLES_SAUVEGARDE.includes(p.cle) && !CLES_TICKET.includes(p.cle)))
 const valeurEnregistree = (cle) => parametres.value.find((p) => p.cle === cle)?.valeur ?? ''
 const ficheModifiee = computed(() => CHAMPS_FICHE.some((cle) => String(fiche[cle] ?? '') !== valeurEnregistree(cle)))
 

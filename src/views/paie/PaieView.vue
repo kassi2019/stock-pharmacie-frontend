@@ -9,8 +9,11 @@
     - Historique par agent (OngletHistorique.vue) : bulletins d'une personne sur un an.
   BADGE de l'onglet « Paie du mois » : bulletins encore à valider ou à payer
   (orange). Pas de calcul automatique des cotisations (CNPS, ITS…).
+  Bouton « Paramètres » (FenetreParametres.vue) : libellés des primes et retenues,
+  chacun rattaché à son type ; seuls ces libellés se choisissent dans un bulletin.
   Les fiches du personnel se gèrent dans le module Utilisateurs.
-  Droits : module « paie » du profil (VOIR / IMPRIMER / MODIFIER / VALIDER).
+  Droits : module « paie » du profil (VOIR / IMPRIMER / MODIFIER / VALIDER) et
+  « Paramètres de la paie » (VOIR / MODIFIER) pour le bouton Paramètres.
   =============================================================================
 -->
 <template>
@@ -23,7 +26,7 @@
 
     <nav class="onglets">
       <button
-        v-for="onglet in ONGLETS"
+        v-for="onglet in ongletsVisibles"
         :key="onglet.code"
         class="onglet"
         :class="[{ actif: ongletActif === onglet.code }, badges[onglet.code]?.couleur]"
@@ -33,27 +36,41 @@
         {{ onglet.titre }}
         <span v-if="badges[onglet.code]" class="nombre-onglet" :title="badges[onglet.code].aide">{{ badges[onglet.code].nombre }}</span>
       </button>
+      <button v-if="voitParametres" class="onglet parametres" title="Libellés des primes et retenues" @click="parametresOuverts = true">
+        <Icone nom="reglages" :taille="18" />
+        Paramètres
+      </button>
     </nav>
 
     <section class="bloc">
-      <OngletSalaires v-if="ongletActif === 'salaires'" />
+      <p v-if="!voitPaie" class="tableau-vide">Cliquez sur « Paramètres » pour gérer les libellés des primes et retenues.</p>
+      <OngletSalaires v-else-if="ongletActif === 'salaires'" />
       <OngletHistorique v-else-if="ongletActif === 'historique'" />
       <OngletBulletins v-else @charge="bulletinsDuMois = $event" />
     </section>
+
+    <FenetreParametres v-if="parametresOuverts" @fermer="parametresOuverts = false" />
   </div>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useStore } from 'vuex'
 import Icone from '@/components/Icone.vue'
 import EnteteModule from '@/components/EnteteModule.vue'
 import OngletBulletins from './OngletBulletins.vue'
 import OngletSalaires from './OngletSalaires.vue'
 import OngletHistorique from './OngletHistorique.vue'
+import FenetreParametres from './FenetreParametres.vue'
 
 const route = useRoute()
 const router = useRouter()
+const store = useStore()
+
+const voitPaie = computed(() => store.getters['auth/peutVoir']('paie'))
+const voitParametres = computed(() => store.getters['auth/peutVoir']('paieParametres'))
+const parametresOuverts = ref(false)
 
 const ONGLETS = [
   { code: 'mois', titre: 'Paie du mois', icone: 'facture' },
@@ -68,6 +85,7 @@ const badges = computed(() => {
   return aFinir ? { mois: { nombre: aFinir, couleur: 'orange', aide: 'Bulletins à valider ou à payer' } } : {}
 })
 
+const ongletsVisibles = computed(() => (voitPaie.value ? ONGLETS : []))
 const ongletActif = ref(ONGLETS.some((o) => o.code === route.query.onglet) ? route.query.onglet : 'mois')
 watch(ongletActif, (code) => router.replace({ query: { onglet: code } }))
 </script>
@@ -103,6 +121,9 @@ watch(ongletActif, (code) => router.replace({ query: { onglet: code } }))
   background: var(--primary);
   color: #fff;
   box-shadow: 0 6px 16px rgba(2, 136, 209, 0.35);
+}
+.onglet.parametres {
+  margin-left: auto;
 }
 .nombre-onglet {
   min-width: 22px;

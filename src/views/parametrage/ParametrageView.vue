@@ -12,6 +12,7 @@
   (Personnel, comptes et profils : module « Utilisateurs ».)
     - OngletParametres.vue    fiche de la pharmacie et réglages (§ 13.2) — administrateur
     - OngletSauvegardes.vue   sauvegardes de la base et copies sur le PC (§ 18) — administrateur
+    - OngletPeripheriques.vue imprimante de tickets (agent d'impression) et test de la douchette
 
   Chaque onglet affiche le NOMBRE d'éléments de sa liste (voir « nombres »).
   L'onglet affiché est écrit dans l'adresse (ex. /parametres?onglet=formes).
@@ -48,6 +49,7 @@
       <OngletReferentiel v-else-if="LISTES_SIMPLES[ongletActif]" :key="ongletActif" :config="LISTES_SIMPLES[ongletActif]" />
       <OngletParametres v-else-if="ongletActif === 'parametres'" />
       <OngletSauvegardes v-else-if="ongletActif === 'sauvegardes'" />
+      <OngletPeripheriques v-else-if="ongletActif === 'peripheriques'" />
     </section>
   </div>
 </template>
@@ -64,6 +66,7 @@ import OngletFournisseurs from './OngletFournisseurs.vue'
 import OngletReferentiel from './OngletReferentiel.vue'
 import OngletParametres from './OngletParametres.vue'
 import OngletSauvegardes from './OngletSauvegardes.vue'
+import OngletPeripheriques from './OngletPeripheriques.vue'
 
 /**
  * Liste des onglets (dans l'ordre d'affichage) ; « admin » = réservé à l'administrateur ;
@@ -84,6 +87,8 @@ const ONGLETS = [
   { code: 'fonctions', titre: 'Fonctions du personnel', icone: 'utilisateurs' },
   // 5. Sécurité des données
   { code: 'sauvegardes', titre: 'Sauvegardes', icone: 'telecharger', admin: true },
+  // 6. Matériel de la caisse : imprimante de tickets, douchette
+  { code: 'peripheriques', titre: 'Caisse et périphériques', icone: 'imprimante' },
 ]
 
 /** Configuration des listes simples (code + libellé), affichées par OngletReferentiel.vue. */

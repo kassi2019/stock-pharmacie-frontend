@@ -2,8 +2,11 @@
   =============================================================================
   FENÊTRE D'UN BULLETIN DE PAIE
   =============================================================================
-  - BROUILLON (droit MODIFIER) : salaire de base, primes et retenues (libellé +
-    montant), observation ; le net à payer se calcule en direct.
+  - BROUILLON (droit MODIFIER) : salaire de base, primes et retenues, observation ;
+    le net à payer se calcule en direct. Le type de ligne est fixé par le bouton
+    « + Prime » ou « + Retenue » ; le libellé se CHOISIT dans la liste paramétrée
+    pour ce type (Paie > Paramètres). Une ligne déjà enregistrée garde son libellé
+    même s'il a été retiré du paramétrage depuis.
   - Droit VALIDER : « Valider » (brouillon), « Remettre en brouillon » ou
     « Enregistrer le paiement » (date + mode) pour un bulletin validé.
   - « Bulletin PDF » (droit IMPRIMER).
@@ -40,16 +43,16 @@
         <tbody>
           <tr v-for="(l, i) in saisie.lignes" :key="i">
             <td>
-              <select v-if="modifiable" v-model="l.type">
-                <option value="PRIME">Prime / indemnité</option>
-                <option value="RETENUE">Retenue</option>
-              </select>
-              <span v-else class="badge" :class="l.type === 'PRIME' ? 'badge-vert' : 'badge-orange'">
-                {{ l.type === 'PRIME' ? 'Prime' : 'Retenue' }}
-              </span>
+              <span class="badge" :class="TYPES_LIGNE[l.type].badge">{{ TYPES_LIGNE[l.type].libelle }}</span>
             </td>
-            <td>
-              <input v-if="modifiable" v-model.trim="l.libelle" class="maj" required maxlength="100" list="libelles-paie" placeholder="ex. PRIME DE TRANSPORT" />
+            <td class="cellule-libelle">
+              <ListeDeroulante
+                v-if="modifiable"
+                v-model="l.libelle"
+                :options="optionsLibelles[l.type]"
+                :placeholder="l.type === 'PRIME' ? 'Choisir une prime…' : 'Choisir une retenue…'"
+                obligatoire
+              />
               <span v-else>{{ l.libelle }}</span>
             </td>
             <td class="nombre">
@@ -65,12 +68,13 @@
           </tr>
         </tbody>
       </table>
-      <datalist id="libelles-paie">
-        <option v-for="l in LIBELLES" :key="l" :value="l" />
-      </datalist>
       <div v-if="modifiable" class="ajouts">
         <button type="button" class="bouton-secondaire" @click="ajouter('PRIME')">+ Prime</button>
         <button type="button" class="bouton-secondaire" @click="ajouter('RETENUE')">+ Retenue</button>
+        <small v-if="chargementLibelles">Chargement des libellés…</small>
+        <small v-else-if="!optionsLibelles.PRIME.length || !optionsLibelles.RETENUE.length" class="attention">
+          Liste des primes ou des retenues vide : complétez-la avec le bouton « Paramètres » de la page.
+        </small>
       </div>
 
       <div class="totaux">
@@ -125,7 +129,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useStore } from 'vuex'
 import FenetreModale from '@/components/FenetreModale.vue'
 import ChampMontant from '@/components/ChampMontant.vue'
@@ -136,7 +140,9 @@ import { imprimerBulletin } from '@/utils/bulletinPdf'
 import {
   MODES_PAIEMENT,
   STATUTS_BULLETIN,
+  TYPES_LIGNE,
   libelleMois,
+  listerLibelles,
   modifierBulletin,
   payerBulletin,
   remettreEnBrouillon,
@@ -147,16 +153,32 @@ const props = defineProps({ bulletin: { type: Object, required: true } })
 const emit = defineEmits(['fermer', 'modifie'])
 const store = useStore()
 
-/** Libellés proposés (on peut en saisir d'autres). */
-const LIBELLES = [
-  'PRIME DE TRANSPORT',
-  'PRIME DE RENDEMENT',
-  'HEURES SUPPLÉMENTAIRES',
-  'INDEMNITÉ DE LOGEMENT',
-  'AVANCE SUR SALAIRE',
-  'ABSENCE',
-  'REMBOURSEMENT DE PRÊT',
-]
+/** Libellés paramétrés (Paie > Paramètres), relus à chaque ouverture du bulletin. */
+const libelles = ref([])
+const chargementLibelles = ref(false)
+onMounted(async () => {
+  chargementLibelles.value = true
+  try {
+    libelles.value = await listerLibelles()
+  } catch (e) {
+    store.dispatch('notifications/erreurApi', e)
+  } finally {
+    chargementLibelles.value = false
+  }
+})
+/**
+ * Libellés proposés par type : ceux actifs du paramétrage, plus ceux déjà enregistrés
+ * dans ce bulletin (le paramétrage a pu changer depuis).
+ */
+const optionsLibelles = computed(() => {
+  const pour = (type) => {
+    const noms = [...libelles.value.filter((l) => l.actif), ...props.bulletin.lignes]
+      .filter((l) => l.type === type)
+      .map((l) => l.libelle)
+    return [...new Set(noms)].sort((a, b) => a.localeCompare(b, 'fr'))
+  }
+  return { PRIME: pour('PRIME'), RETENUE: pour('RETENUE') }
+})
 
 const peutModifier = computed(() => store.getters['auth/peutModifier']('paie'))
 const peutValider = computed(() => store.getters['auth/peutValider']('paie'))
@@ -180,7 +202,7 @@ const totaux = computed(() => {
 })
 
 function ajouter(type) {
-  saisie.value.lignes.push({ type, libelle: '', montant: 0 })
+  saisie.value.lignes.push({ type, libelle: null, montant: 0 })
 }
 
 /** Appelle l'API, met à jour la fenêtre et prévient la liste. */
@@ -200,6 +222,9 @@ async function action(appel, message) {
 }
 
 function enregistrer() {
+  if (saisie.value.lignes.some((l) => !l.libelle?.trim())) {
+    return store.dispatch('notifications/erreur', 'Choisissez le libellé de chaque prime ou retenue.')
+  }
   if (totaux.value.net < 0) return store.dispatch('notifications/erreur', 'Le net à payer ne peut pas être négatif.')
   const donnees = {
     salaireBase: Number(saisie.value.salaireBase || 0),
@@ -237,10 +262,12 @@ function payer() {
 .ligne-base { display: flex; align-items: center; gap: 1rem; }
 .ligne-base label { margin: 0; font-weight: 600; }
 .ligne-base :deep(input) { max-width: 220px; }
-.lignes select { width: 100%; }
+.cellule-libelle { min-width: 260px; }
 .lignes :deep(input) { width: 100%; }
 .retenue { color: #b35c00; }
-.ajouts { display: flex; gap: 0.5rem; }
+.ajouts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.ajouts small { color: var(--muted); }
+.ajouts .attention { color: #b35c00; }
 .totaux {
   display: flex;
   flex-wrap: wrap;

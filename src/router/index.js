@@ -70,7 +70,13 @@ const pagesModules = [
   },
   // ---------- Utilisateurs (personnel, comptes, profils) et gestion de la paie ----------
   { path: 'utilisateurs', name: 'utilisateurs', component: () => import('../views/utilisateurs/UtilisateursView.vue') },
-  { path: 'paie', name: 'paie', component: () => import('../views/paie/PaieView.vue') },
+  {
+    path: 'paie',
+    name: 'paie',
+    component: () => import('../views/paie/PaieView.vue'),
+    // Le droit « Paramètres de la paie » seul suffit pour ouvrir la page (bouton Paramètres)
+    meta: { module: 'paie', modulesAcces: ['paie', 'paieParametres'] },
+  },
   // Inventaires et mouvements : un seul module à deux onglets
   { path: 'inventaires', name: 'inventaires', component: () => import('../views/inventaires/InventairesMouvements.vue') },
   {

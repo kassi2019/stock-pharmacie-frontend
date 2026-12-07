@@ -5,8 +5,9 @@
   Trois façons d'entrer un code, toutes envoyées par l'événement « code » :
     - taper le code au clavier puis Entrée (ou le bouton ✓) ;
     - bouton 📷 : caméra du téléphone / de la tablette (ScannerCamera.vue) ;
-    - DOUCHETTE USB (plus tard) : elle tape le code + Entrée dans ce champ,
-      aucun réglage à faire.
+    - DOUCHETTE USB / Bluetooth (mode clavier) : elle tape le code + Entrée.
+      Même si le curseur est AILLEURS sur la page, le scan arrive ici
+      (utils/douchette.js : le champ code-barres le plus récent reçoit les scans).
   Le champ se vide après chaque code et garde le curseur (scans à la suite).
 
       <ChampCodeBarre autofocus @code="ajouterParCode" />
@@ -14,7 +15,7 @@
   =============================================================================
 -->
 <template>
-  <div class="champ-code-barre">
+  <div class="champ-code-barre" data-code-barre>
     <span class="icone-code" aria-hidden="true">▥</span>
     <input
       ref="champ"
@@ -35,9 +36,10 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import ScannerCamera from './ScannerCamera.vue'
 import { normaliserCode } from '@/utils/codeBarre'
+import { enregistrerRecepteur } from '@/utils/douchette'
 
 const props = defineProps({
   placeholder: { type: String, default: 'Scanner ou saisir le code-barres…' },
@@ -75,9 +77,16 @@ function focus() {
 }
 defineExpose({ focus })
 
+// Scan de la douchette fait hors du champ (curseur ailleurs) : reçu ici
+let retirerRecepteur = null
 onMounted(() => {
   if (props.autofocus) champ.value?.focus()
+  retirerRecepteur = enregistrerRecepteur((code) => {
+    envoyer(code)
+    champ.value?.focus()
+  })
 })
+onBeforeUnmount(() => retirerRecepteur?.())
 </script>
 
 <style scoped>

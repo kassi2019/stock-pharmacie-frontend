@@ -5,7 +5,10 @@
   Choix du mois ; cartes (masse salariale, primes, retenues, net, payé / reste) ;
   ÉTAT DE LA PAIE du mois (tableau, PDF / Excel).
   - « Préparer la paie du mois » (MODIFIER) : un bulletin brouillon pour chaque
-    membre du personnel actif qui n'en a pas encore (salaire de base repris) ;
+    membre du personnel actif qui n'en a pas encore (salaire de base repris), et
+    remise des brouillons existants au salaire de base actuel (les bulletins validés
+    ou payés ne changent pas : ils sont signalés s'ils diffèrent) ;
+  - Excel mis en forme (utils/excelMisEnForme.js) : N°, montants, statut, paiement ;
   - « + Bulletin » (MODIFIER) : pour une personne précise ;
   - « Valider les brouillons » (VALIDER) : tous les brouillons du mois ;
   - « Ouvrir » : primes / retenues, validation, paiement, bulletin PDF.
@@ -26,10 +29,19 @@
         :sous-titre="statutFiltre ? STATUTS_BULLETIN[statutFiltre].libelle : 'Tous les bulletins'"
         :nom-fichier="`etat_paie_${mois}`"
         :colonnes-pdf="COLONNES_PDF"
+        :colonnes-excel="COLONNES_EXCEL"
+        :periode-excel="libelleMois(mois) + (statutFiltre ? ` — ${STATUTS_BULLETIN[statutFiltre].libelle}` : '')"
         :lignes="lignesTriees"
       />
       <button v-si-modif="'paie'" class="bouton-secondaire" :disabled="!sansBulletin.length" @click="choixPersonne = true">+ Bulletin</button>
-      <button v-si-modif="'paie'" :disabled="occupe" @click="preparer">Préparer la paie du mois</button>
+      <button
+        v-si-modif="'paie'"
+        :disabled="occupe"
+        title="Crée les bulletins manquants et met les brouillons au salaire de base actuel"
+        @click="preparer"
+      >
+        Préparer la paie du mois
+      </button>
       <button v-if="peutValider && nombres.BROUILLON" class="bouton-valider" :disabled="occupe" @click="validerTout">
         Valider les brouillons ({{ nombres.BROUILLON }})
       </button>
@@ -134,6 +146,7 @@ import { confirmer } from '@/utils/alertes'
 import { aujourdhui, date, montant } from '@/utils/format'
 import { imprimerBulletin } from '@/utils/bulletinPdf'
 import {
+  MODES_PAIEMENT,
   STATUTS_BULLETIN,
   libelleMois,
   listerBulletins,
@@ -212,10 +225,19 @@ async function executer(appel) {
 function preparer() {
   return executer(async () => {
     const r = await preparerMois(mois.value)
+    const faits = []
+    if (r.crees) faits.push(`${r.crees} bulletin(s) préparé(s)`)
+    if (r.misAJour) faits.push(`${r.misAJour} brouillon(s) mis à jour avec le salaire de base`)
     store.dispatch(
       'notifications/succes',
-      r.crees ? `${r.crees} bulletin(s) préparé(s) pour ${libelleMois(mois.value)}.` : 'Tout le personnel actif a déjà son bulletin ce mois-ci.',
+      faits.length ? `${faits.join(' · ')} — ${libelleMois(mois.value)}.` : 'Paie du mois déjà à jour.',
     )
+    if (r.nonModifiables) {
+      store.dispatch(
+        'notifications/erreur',
+        `${r.nonModifiables} bulletin(s) validé(s) ou payé(s) n'ont pas le salaire de base actuel : remettez-les en brouillon puis préparez à nouveau.`,
+      )
+    }
   })
 }
 
@@ -285,6 +307,19 @@ const COLONNES_PDF = [
   { titre: 'Retenues', valeur: (b) => montant(b.totalRetenues), droite: true, somme: somme('totalRetenues'), formatTotal: montant },
   { titre: 'Net à payer', valeur: (b) => montant(b.netAPayer), droite: true, somme: somme('netAPayer'), formatTotal: montant },
   { titre: 'Statut', valeur: (b) => STATUTS_BULLETIN[b.statut].libelle + (b.datePaiement ? ` (${date(b.datePaiement)})` : '') },
+]
+const COLONNES_EXCEL = [
+  { titre: 'N°', type: 'centre', valeur: (b) => b.numero },
+  { titre: 'Matricule', type: 'centre', valeur: (b) => b.personnel.matricule },
+  { titre: 'Nom et prénoms', valeur: (b) => `${b.personnel.nom} ${b.personnel.prenoms || ''}`.trim() },
+  { titre: 'Fonction', valeur: (b) => b.personnel.fonction?.libelle },
+  { titre: 'Base', type: 'montant', valeur: (b) => b.salaireBase, total: true },
+  { titre: 'Primes', type: 'montant', valeur: (b) => b.totalPrimes, total: true },
+  { titre: 'Retenues', type: 'montant', valeur: (b) => b.totalRetenues, total: true },
+  { titre: 'Net à payer', type: 'montant', valeur: (b) => b.netAPayer, total: true },
+  { titre: 'Statut', type: 'centre', valeur: (b) => STATUTS_BULLETIN[b.statut].libelle },
+  { titre: 'Payé le', type: 'date', valeur: (b) => b.datePaiement },
+  { titre: 'Mode', type: 'centre', valeur: (b) => MODES_PAIEMENT.find((m) => m.id === b.modePaiement)?.libelle },
 ]
 </script>
 

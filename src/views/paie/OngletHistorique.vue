@@ -3,7 +3,7 @@
   ONGLET « HISTORIQUE PAR AGENT »
   =============================================================================
   Bulletins d'un membre du personnel sur une année : base, primes, retenues,
-  net, statut et date de paiement ; totaux de l'année ; PDF / Excel ;
+  net, statut et date de paiement ; totaux de l'année ; PDF / Excel mis en forme ;
   « Ouvrir » et bulletin PDF de chaque mois.
   =============================================================================
 -->
@@ -27,6 +27,8 @@
         :sous-titre="`Matricule ${personneChoisie.matricule}`"
         :nom-fichier="`paie_${personneChoisie.matricule}_${annee}`"
         :colonnes-pdf="COLONNES_PDF"
+        :colonnes-excel="COLONNES_EXCEL"
+        :periode-excel="`Année ${annee}`"
         :lignes="bulletins"
       />
     </div>
@@ -87,7 +89,7 @@ import ListeDeroulante from '@/components/ListeDeroulante.vue'
 import FenetreBulletin from './FenetreBulletin.vue'
 import { date, montant } from '@/utils/format'
 import { imprimerBulletin } from '@/utils/bulletinPdf'
-import { STATUTS_BULLETIN, libelleMois, listerBulletins, listerSalaires } from '@/api/paie'
+import { MODES_PAIEMENT, STATUTS_BULLETIN, libelleMois, listerBulletins, listerSalaires } from '@/api/paie'
 
 const store = useStore()
 const personnel = ref([])
@@ -137,6 +139,17 @@ const COLONNES_PDF = [
   { titre: 'Retenues', valeur: (b) => montant(b.totalRetenues), droite: true, somme: total('totalRetenues'), formatTotal: montant },
   { titre: 'Net', valeur: (b) => montant(b.netAPayer), droite: true, somme: total('netAPayer'), formatTotal: montant },
   { titre: 'Statut', valeur: (b) => STATUTS_BULLETIN[b.statut].libelle + (b.datePaiement ? ` (${date(b.datePaiement)})` : '') },
+]
+const COLONNES_EXCEL = [
+  { titre: 'Mois', valeur: (b) => libelleMois(b.mois) },
+  { titre: 'N°', type: 'centre', valeur: (b) => b.numero },
+  { titre: 'Base', type: 'montant', valeur: (b) => b.salaireBase, total: true },
+  { titre: 'Primes', type: 'montant', valeur: (b) => b.totalPrimes, total: true },
+  { titre: 'Retenues', type: 'montant', valeur: (b) => b.totalRetenues, total: true },
+  { titre: 'Net', type: 'montant', valeur: (b) => b.netAPayer, total: true },
+  { titre: 'Statut', type: 'centre', valeur: (b) => STATUTS_BULLETIN[b.statut].libelle },
+  { titre: 'Payé le', type: 'date', valeur: (b) => b.datePaiement },
+  { titre: 'Mode', type: 'centre', valeur: (b) => MODES_PAIEMENT.find((m) => m.id === b.modePaiement)?.libelle },
 ]
 </script>
 

@@ -2,6 +2,7 @@
   =============================================================================
   FICHE D'UNE DISPENSATION (§ 10.1)
   =============================================================================
+  « Ticket de caisse » : réimpression du ticket (imprimante thermique ou navigateur).
   En-tête (patient, n° de passage, agent, statut), médicaments délivrés et
   LOTS RÉELLEMENT SORTIS (traçabilité FEFO, quantité avant / après).
   « Annuler » (responsable) : motif obligatoire ; remet chaque quantité dans
@@ -12,6 +13,9 @@
   <div v-if="d" class="page">
     <EnteteModule icone="sortie" :titre="`Dispensation ${d.numero}`" :description="[d.patient, dateHeure(d.date)].filter(Boolean).join(' — ')">
       <template #actions>
+        <button v-si-imprimer class="bouton-secondaire" :disabled="impressionTicket" @click="imprimerTicket">
+          {{ impressionTicket ? 'Impression…' : 'Ticket de caisse' }}
+        </button>
         <button v-si-imprimer class="bouton-secondaire" :disabled="impression" @click="imprimer">Fiche de dispensation PDF</button>
       </template>
     </EnteteModule>
@@ -119,6 +123,7 @@ import EnteteModule from '@/components/EnteteModule.vue'
 import { confirmer, demanderTexte } from '@/utils/alertes'
 import { date, dateHeure, montant } from '@/utils/format'
 import { ficheDispensationPdf, uniteLigne as unite } from './dispensationCommun'
+import { imprimerTicketDispensation } from '@/utils/ticket'
 
 const props = defineProps({ id: { type: [String, Number], required: true } })
 const store = useStore()
@@ -137,6 +142,19 @@ async function imprimer() {
     store.dispatch('notifications/erreurApi', e)
   } finally {
     impression.value = false
+  }
+}
+
+/** Ticket de caisse : imprimante thermique (agent d'impression), sinon impression du navigateur. */
+const impressionTicket = ref(false)
+async function imprimerTicket() {
+  impressionTicket.value = true
+  try {
+    if ((await imprimerTicketDispensation(d.value)) === 'agent') store.dispatch('notifications/succes', 'Ticket envoyé à l’imprimante.')
+  } catch (e) {
+    store.dispatch('notifications/erreur', e.message)
+  } finally {
+    impressionTicket.value = false
   }
 }
 
