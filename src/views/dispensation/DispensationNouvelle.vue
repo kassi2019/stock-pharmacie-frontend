@@ -26,7 +26,7 @@
       <div class="zone-scan">
         <div class="ligne-scan">
           <ChampCodeBarre ref="champCode" autofocus continu titre-camera="Scanner les boîtes vendues" @code="ajouterParCode" />
-          <button v-if="!telephoneActif" type="button" class="bouton-secondaire" @click="demarrerTelephone">📱 Scanner avec le téléphone</button>
+          <button v-if="!telephoneActif && scanCameraPropose" type="button" class="bouton-secondaire" @click="demarrerTelephone">📱 Scanner avec le téléphone</button>
         </div>
         <div v-if="telephoneActif" class="attente-telephone">
           <span class="pulsation"></span>
@@ -131,6 +131,7 @@ import ListeDeroulante from '@/components/ListeDeroulante.vue'
 import ChampCodeBarre from '@/components/ChampCodeBarre.vue'
 import { bip } from '@/utils/codeBarre'
 import { utiliserScanDistant } from '@/utils/scanDistant'
+import { scanCameraPropose } from '@/utils/douchette'
 import api from '@/services/api'
 import EtatBadge from '@/components/EtatBadge.vue'
 import { montant, quantite } from '@/utils/format'

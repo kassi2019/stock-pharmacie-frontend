@@ -9,7 +9,8 @@
   2. CONTENU DU TICKET (commun à tous les postes, paramètres du serveur) :
      impression automatique, exemplaires, message ; aperçu en direct.
   3. DOUCHETTE : réglages à faire sur le scanner et zone de test (vitesse,
-     touche Entrée, langue du clavier, médicament trouvé).
+     touche Entrée, langue du clavier, médicament trouvé) ; case « Ce poste a une
+     douchette » (propre au poste) qui retire les scans caméra / téléphone des formulaires.
   =============================================================================
 -->
 <template>
@@ -140,6 +141,12 @@
           Accents mal imprimés (é → Ú, ‚…) ? Essayez l'autre page de code, puis « Sans accents » en dernier recours.
         </p>
 
+        <div v-if="!imprimanteEnregistree(agent.configuration)" class="pleine-largeur encadre">
+          <strong>Aucune imprimante n'est encore enregistrée pour ce poste.</strong>
+          Le ticket de test utilise les réglages affichés, mais les tickets de dispensation utilisent les réglages
+          <strong>enregistrés</strong> : cliquez « Enregistrer pour ce poste ».
+        </div>
+
         <div class="pleine-largeur actions-fiche">
           <span v-if="posteModifie" class="aide">Réglages non enregistrés</span>
           <button type="button" class="bouton-secondaire" :disabled="test" @click="imprimerTest">
@@ -216,6 +223,18 @@
             Ensuite, dans les écrans avec un champ code-barres (dispensation, réception, médicaments), un scan est reçu
             <strong>même si le curseur est dans un autre champ</strong>.
           </p>
+
+          <div class="reglage-poste">
+            <label class="case-a-cocher">
+              <input type="checkbox" :checked="posteAvecDouchette" @change="definirPosteAvecDouchette($event.target.checked)" />
+              <strong>Ce poste a une douchette</strong>
+            </label>
+            <small>
+              Réglage propre à cet ordinateur (et à ce navigateur). Coché : les boutons « 📷 Scanner » (caméra) et
+              « 📱 Scanner avec le téléphone » sont retirés des formulaires. La saisie du code au clavier reste possible.
+              Sur téléphone et tablette, la caméra est toujours proposée.
+            </small>
+          </div>
         </div>
 
         <div>
@@ -275,13 +294,14 @@ import {
   CLES_TICKET,
   colonnesPapier,
   DISPENSATION_EXEMPLE,
+  imprimanteEnregistree,
   lignesTicketDispensation,
   lignesTicketTest,
   oublierReglagesTicket,
   versHtml,
 } from '@/utils/ticket'
 import { bip, clavierMalRegle, normaliserCode } from '@/utils/codeBarre'
-import { enregistrerRecepteur, observerScans } from '@/utils/douchette'
+import { definirPosteAvecDouchette, enregistrerRecepteur, observerScans, posteAvecDouchette } from '@/utils/douchette'
 
 const store = useStore()
 const estAdmin = computed(() => store.getters['auth/estAdmin'])
@@ -661,6 +681,18 @@ onBeforeUnmount(() => {
 }
 
 /* Douchette */
+.reglage-poste {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #f3fbff;
+}
+.reglage-poste small {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--muted);
+}
 .douchette-colonnes {
   display: grid;
   grid-template-columns: 1fr 1fr;

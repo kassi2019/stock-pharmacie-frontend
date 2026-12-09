@@ -177,7 +177,7 @@
           <div v-if="!lectureSeule" class="zone-scan-reception">
             <div class="ligne-scan">
               <ChampCodeBarre continu titre-camera="Scanner les boîtes reçues" @code="ajouterParCode" />
-              <button v-if="!telephoneActif" type="button" class="bouton-secondaire" @click="demarrerTelephone">📱 Scanner avec le téléphone</button>
+              <button v-if="!telephoneActif && scanCameraPropose" type="button" class="bouton-secondaire" @click="demarrerTelephone">📱 Scanner avec le téléphone</button>
               <button v-if="peutRattacher" type="button" class="bouton-secondaire" @click="ouvrirCreation()">+ Nouveau médicament</button>
             </div>
             <div v-if="telephoneActif" class="attente-telephone">
@@ -352,6 +352,7 @@ import ChampCodeBarre from '@/components/ChampCodeBarre.vue'
 import FenetreNouveauMedicament from '@/components/FenetreNouveauMedicament.vue'
 import { bip, codeValide } from '@/utils/codeBarre'
 import { utiliserScanDistant } from '@/utils/scanDistant'
+import { scanCameraPropose } from '@/utils/douchette'
 import api from '@/services/api'
 
 const DELAI_ALERTE_JOURS = 30

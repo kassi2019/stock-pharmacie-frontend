@@ -17,7 +17,42 @@
  * par-dessus la page). Page de test : Paramétrage > Caisse et périphériques.
  * =============================================================================
  */
+import { computed, ref } from 'vue'
 import { normaliserCode } from './codeBarre'
+import { estMobile } from './mobile'
+
+// ---------------------------------------------------------------------------
+// « CE POSTE A UNE DOUCHETTE » (réglage propre au navigateur du poste)
+// ---------------------------------------------------------------------------
+// Coché dans Paramétrage > Caisse et périphériques : les boutons « 📷 Scanner »
+// (caméra) et « 📱 Scanner avec le téléphone » disparaissent des formulaires.
+// Sur téléphone / tablette, la caméra reste toujours proposée.
+const CLE_POSTE_DOUCHETTE = 'posteAvecDouchette'
+const lireReglage = () => {
+  try {
+    return localStorage.getItem(CLE_POSTE_DOUCHETTE) === '1'
+  } catch {
+    return false
+  }
+}
+export const posteAvecDouchette = ref(lireReglage())
+export function definirPosteAvecDouchette(valeur) {
+  posteAvecDouchette.value = !!valeur
+  try {
+    if (valeur) localStorage.setItem(CLE_POSTE_DOUCHETTE, '1')
+    else localStorage.removeItem(CLE_POSTE_DOUCHETTE)
+  } catch {
+    /* navigateur sans stockage : réglage gardé jusqu'à la fermeture */
+  }
+}
+/** Vrai si les scans par caméra / téléphone doivent être proposés sur ce poste. */
+export const scanCameraPropose = computed(() => estMobile.value || !posteAvecDouchette.value)
+// Réglage changé dans un autre onglet du même poste
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === CLE_POSTE_DOUCHETTE) posteAvecDouchette.value = lireReglage()
+  })
+}
 
 const ECART_MAX = 80 // ms : au-delà, nouvelle rafale (frappe humaine)
 const MOYENNE_MAX = 45 // ms entre deux caractères, en moyenne, pour une douchette

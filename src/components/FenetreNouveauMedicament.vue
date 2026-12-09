@@ -55,7 +55,7 @@
         </div>
         <div class="ajout-code">
           <ChampCodeBarre placeholder="Scanner ou saisir le code-barres de la boîte…" titre-camera="Scanner la boîte" @code="ajouterCode" />
-          <button v-if="!telephoneActif" type="button" class="bouton-secondaire" @click="demarrerTelephone">📱 Scanner avec le téléphone</button>
+          <button v-if="!telephoneActif && scanCameraPropose" type="button" class="bouton-secondaire" @click="demarrerTelephone">📱 Scanner avec le téléphone</button>
         </div>
         <p v-if="recuDuTelephone && !telephoneActif" class="recu-telephone">
           ✓ Code <strong class="code">{{ recuDuTelephone }}</strong> reçu du téléphone.
@@ -88,6 +88,7 @@ import ListeDeroulante from './ListeDeroulante.vue'
 import ChampCodeBarre from './ChampCodeBarre.vue'
 import { bip, codeValide } from '@/utils/codeBarre'
 import { utiliserScanDistant } from '@/utils/scanDistant'
+import { scanCameraPropose } from '@/utils/douchette'
 
 const props = defineProps({
   /** Code-barres déjà scanné (code inconnu) */

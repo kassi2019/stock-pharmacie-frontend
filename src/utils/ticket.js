@@ -110,13 +110,13 @@ const brut = (v) => `${Math.round(Number(v ?? 0) * 100) / 100}`
  *                 DISP-0007          (gras)
  *   Date                         27/11/2026
  *   Heure                             10:32
+ *   Caissiere                  AGENT DE CAISSE
  *   ------------------------------------------
- *   Client                CLIENT DE PASSAGE
- *   ------------------------------------------
- *   PARACETAMOL 500 MG   1500 F x 2 = 3000 F
+ *   Designation         Qte   P.U.   Montant
+ *   PARACETAMOL 500 MG    2   1500      3000
+ *   COMPRIME B/20
  *   ------------------------------------------
  *   TOTAL                         4750 FCFA  (gras)
- *   Caissiere                  Agent DE CAISSE
  *   ------------------------------------------
  *          ♥ Merci de votre visite ♥
  */
@@ -133,21 +133,25 @@ export function lignesTicketDispensation(d, r, colonnes = 42) {
   lignes.push(...centre('RECU PHARMACIE'))
   lignes.push(...centre(d.numero, { gras: true }))
   lignes.push(...deux('Date', date), ...deux('Heure', heure))
+  const caissier = nomPersonne(d.utilisateur)
+  if (caissier) lignes.push(...deux('Caissiere', caissier.toUpperCase()))
   lignes.push(trait())
-  // Patient : seulement pour les anciennes dispensations qui en ont un
-  lignes.push(...(d.patient ? deux('Patient', String(d.patient).toUpperCase()) : deux('Client', 'CLIENT DE PASSAGE')))
-  lignes.push(trait())
+  // Tableau : désignation (coupée sur plusieurs lignes si besoin), puis
+  // quantité, prix unitaire et montant sur la PREMIÈRE ligne du médicament.
+  const etroit = L < 40
+  const lq = etroit ? 3 : 4
+  const lp = etroit ? 6 : 7
+  const lm = etroit ? 7 : 9
+  const ln = L - lq - lp - lm - 3
+  const ligneTableau = (nom, q, pu, mt) => nom.padEnd(ln) + ' ' + q.padStart(lq) + ' ' + pu.padStart(lp) + ' ' + mt.padStart(lm)
+  lignes.push(texte(ligneTableau('Designation', 'Qte', 'P.U.', 'Montant')))
   for (const l of d.lignes) {
-    // Prix unitaire x quantité = montant, sur la même ligne que le médicament si possible
-    const nom = sansAccents(l.produit.designation)
-    const detail = `${brut(l.prixUnitaire)} F x ${brut(l.quantite)} = ${brut(l.montant)} F`
-    if (nom.length + detail.length + 2 <= L) lignes.push(...deux(nom, detail))
-    else lignes.push(...decouper(nom, L).map((x) => texte(x)), texte(`  ${detail}`))
+    const morceaux = decouper(sansAccents(l.produit.designation), ln)
+    lignes.push(texte(ligneTableau(morceaux[0], brut(l.quantite), brut(l.prixUnitaire), brut(l.montant))))
+    for (const m of morceaux.slice(1)) lignes.push(texte(m))
   }
   lignes.push(trait())
   lignes.push(...deux('TOTAL', `${brut(d.montantTotal)} FCFA`, { gras: true }))
-  const caissier = nomPersonne(d.utilisateur)
-  if (caissier) lignes.push(...deux('Caissiere', caissier))
   if (d.statut === 'ANNULEE') lignes.push(...centre('*** DISPENSATION ANNULEE ***', { gras: true }))
   lignes.push(trait())
   if (r.message) lignes.push(...centre(`♥ ${r.message} ♥`))
@@ -219,6 +223,20 @@ export function imprimerNavigateur(lignes, largeur = 80) {
 }
 
 // ---------------------------------------------------------------------------
+// Configuration enregistrée dans l'agent
+// ---------------------------------------------------------------------------
+export const IMPRIMANTE_NON_ENREGISTREE =
+  "L'imprimante de ce poste n'est pas enregistrée : Paramétrage > Caisse et périphériques, choisissez l'imprimante puis cliquez « Enregistrer pour ce poste » (le ticket de test seul ne l'enregistre pas)."
+
+/** Vrai si la configuration GARDÉE par l'agent désigne une imprimante. */
+export function imprimanteEnregistree(c) {
+  if (!c) return false
+  if (c.mode === 'reseau') return !!c.adresseIp
+  if (c.mode === 'serie') return !!c.portCom
+  return !!c.imprimante
+}
+
+// ---------------------------------------------------------------------------
 // Impression d'une dispensation
 // ---------------------------------------------------------------------------
 /**
@@ -235,6 +253,7 @@ export async function imprimerTicketDispensation(d, { automatique = false } = {}
   const agent = await etatAgent()
   if (agent) {
     const c = agent.configuration
+    if (!imprimanteEnregistree(c)) throw new Error(IMPRIMANTE_NON_ENREGISTREE)
     const lignes = lignesTicketDispensation(d, r, colonnesPapier(c.largeur))
     const unTicket = versEscPos(lignes, c)
     const octets = new Uint8Array(unTicket.length * r.exemplaires)

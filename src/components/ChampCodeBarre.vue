@@ -4,7 +4,8 @@
   =============================================================================
   Trois façons d'entrer un code, toutes envoyées par l'événement « code » :
     - taper le code au clavier puis Entrée (ou le bouton ✓) ;
-    - bouton 📷 : caméra du téléphone / de la tablette (ScannerCamera.vue) ;
+    - bouton 📷 : caméra du téléphone / de la tablette (ScannerCamera.vue) —
+      caché sur un PC réglé « Ce poste a une douchette » (utils/douchette.js) ;
     - DOUCHETTE USB / Bluetooth (mode clavier) : elle tape le code + Entrée.
       Même si le curseur est AILLEURS sur la page, le scan arrive ici
       (utils/douchette.js : le champ code-barres le plus récent reçoit les scans).
@@ -28,7 +29,7 @@
       @keydown.enter.prevent="valider"
     />
     <button v-if="saisie" type="button" class="bouton-ok" title="Valider le code" @click="valider">✓</button>
-    <button type="button" class="bouton-camera" title="Scanner avec la caméra" @click="camera = true">
+    <button v-if="scanCameraPropose" type="button" class="bouton-camera" title="Scanner avec la caméra" @click="camera = true">
       📷 <span class="libelle-camera">Scanner</span>
     </button>
     <ScannerCamera v-if="camera" :continu="continu" :titre="titreCamera" @lu="envoyer" @fermer="fermerCamera" />
@@ -39,7 +40,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import ScannerCamera from './ScannerCamera.vue'
 import { normaliserCode } from '@/utils/codeBarre'
-import { enregistrerRecepteur } from '@/utils/douchette'
+import { enregistrerRecepteur, scanCameraPropose } from '@/utils/douchette'
 
 const props = defineProps({
   placeholder: { type: String, default: 'Scanner ou saisir le code-barres…' },

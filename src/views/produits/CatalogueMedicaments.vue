@@ -189,7 +189,7 @@
           </div>
           <div class="ajout-code">
             <ChampCodeBarre class="champ-ajout-code" placeholder="Scanner ou saisir le code-barres de la boîte…" titre-camera="Scanner la boîte du médicament" @code="ajouterCode" />
-            <button v-if="!distant" type="button" class="bouton-secondaire" @click="demarrerDistant">📱 Scanner avec le téléphone</button>
+            <button v-if="!distant && scanCameraPropose" type="button" class="bouton-secondaire" @click="demarrerDistant">📱 Scanner avec le téléphone</button>
           </div>
           <p v-if="recuDuTelephone && !distant" class="recu-telephone">✓ Code <strong class="code">{{ recuDuTelephone }}</strong> reçu du téléphone.</p>
           <!-- Scan à distance : le téléphone scanne, le code arrive ici -->
@@ -289,6 +289,7 @@ import { useStore } from 'vuex'
 import { useRoute, useRouter } from 'vue-router'
 import ChampCodeBarre from '@/components/ChampCodeBarre.vue'
 import { utiliserScanDistant } from '@/utils/scanDistant'
+import { scanCameraPropose } from '@/utils/douchette'
 import { bip, codeValide } from '@/utils/codeBarre'
 import api from '@/services/api'
 import FenetreModale from '@/components/FenetreModale.vue'
