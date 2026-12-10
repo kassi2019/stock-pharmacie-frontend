@@ -8,6 +8,8 @@
      série). Ticket de test avant d'enregistrer.
   2. CONTENU DU TICKET (commun à tous les postes, paramètres du serveur) :
      impression automatique, exemplaires, message ; aperçu en direct.
+  ÉTIQUETTES CODE-BARRES (views/parametrage/SectionEtiquettes.vue) : imprimante des
+     étiquettes de ce poste et format commun (même gestion que la clinique).
   3. DOUCHETTE : réglages à faire sur le scanner et zone de test (vitesse,
      touche Entrée, langue du clavier, médicament trouvé) ; case « Ce poste a une
      douchette » (propre au poste) qui retire les scans caméra / téléphone des formulaires.
@@ -200,6 +202,9 @@
       </div>
     </section>
 
+    <!-- ===================== ÉTIQUETTES CODE-BARRES ===================== -->
+    <SectionEtiquettes :agent="agent" :peripheriques="peripheriques" @actualiser="chargerListes" />
+
     <!-- ===================== 3. DOUCHETTE ===================== -->
     <section class="fiche">
       <header class="fiche-entete">
@@ -285,6 +290,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useStore } from 'vuex'
 import Icone from '@/components/Icone.vue'
 import ListeDeroulante from '@/components/ListeDeroulante.vue'
+import SectionEtiquettes from './SectionEtiquettes.vue'
 import api from '@/services/api'
 import { listerParametres, modifierParametre } from '@/api/parametrage'
 import { configurerAgent, etatAgent, imprimerOctets, LIEN_INSTALLATEUR, listerPeripheriques } from '@/utils/agentImpression'

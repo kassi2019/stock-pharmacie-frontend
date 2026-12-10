@@ -123,6 +123,15 @@
             <td class="actions">
               <button class="bouton-lien" @click="router.push({ name: 'produit', params: { id: med.id } })">Fiche</button>
               <button v-if="voitStock" class="bouton-lien" @click="emit('voir-prix', med)">Prix</button>
+              <button
+                v-if="voitStock"
+                v-si-imprimer
+                class="bouton-lien"
+                title="Étiquettes code-barres + prix à coller sur les boîtes"
+                @click="ouvrirEtiquettes(med)"
+              >
+                Étiquettes
+              </button>
               <button v-si-modif class="bouton-lien" @click="ouvrirFormulaire(med)">Modifier</button>
               <button v-si-modif class="bouton-lien" :class="{ danger: med.actif }" @click="changerActif(med)">
                 {{ med.actif ? 'Désactiver' : 'Réactiver' }}
@@ -280,6 +289,15 @@
         </button>
       </template>
     </FenetreModale>
+
+    <!-- Étiquettes code-barres (aussi proposées juste après la création d'un médicament) -->
+    <FenetreEtiquettes
+      v-if="etiquettes"
+      :medicament="etiquettes.medicament"
+      :apres-creation="etiquettes.apresCreation"
+      :quantite-initiale="etiquettes.quantite"
+      @fermer="etiquettes = null"
+    />
   </div>
 </template>
 
@@ -293,6 +311,7 @@ import { scanCameraPropose } from '@/utils/douchette'
 import { bip, codeValide } from '@/utils/codeBarre'
 import api from '@/services/api'
 import FenetreModale from '@/components/FenetreModale.vue'
+import FenetreEtiquettes from '@/components/FenetreEtiquettes.vue'
 import ImportExportTableau from '@/components/ImportExportTableau.vue'
 import Pagination from '@/components/Pagination.vue'
 import ColonneTri from '@/components/ColonneTri.vue'
@@ -512,12 +531,25 @@ async function retirerCode(c) {
   }
 }
 
+/**
+ * Étiquettes code-barres + prix (2 par rangée de 40 × 25 mm) : aperçu à l'écran,
+ * puis impression sur l'imprimante thermique du poste (rouleau adhésif 80 mm).
+ */
+const etiquettes = ref(null) // { medicament, apresCreation, quantite }
+
+/** Étiquettes possibles : prix de vente renseigné (ou consommable). */
+const etiquettePossible = (m) => m.consommable || Number(!m.venteBoite && m.ventePlaque ? m.prixVentePlaque : m.prixVenteBoite) > 0
+
+function ouvrirEtiquettes(med, { apresCreation = false, quantite = null } = {}) {
+  etiquettes.value = { medicament: med, apresCreation, quantite }
+}
+
 async function enregistrer() {
   enregistrement.value = true
   try {
     const f = formulaire.value
     const prix = Math.max(0, Number(f.prixVente) || 0)
-    await store.dispatch('referentiel/enregistrer', {
+    const enregistre = await store.dispatch('referentiel/enregistrer', {
       liste: 'medicaments',
       element: {
         id: f.id,
@@ -551,6 +583,10 @@ async function enregistrer() {
     // et les champs sont VIDÉS, prêts pour une nouvelle saisie.
     ouvrirFormulaire()
     await charger()
+    // Nouveau médicament : proposer tout de suite les étiquettes à coller sur les boîtes
+    if (!f.id && enregistre?.code && voitStock.value && store.getters['auth/peutImprimer']('produits') && etiquettePossible(enregistre)) {
+      ouvrirEtiquettes(enregistre, { apresCreation: true, quantite: Number(f.stockInitial) || 1 })
+    }
   } catch (erreur) {
     store.dispatch('notifications/erreurApi', erreur)
   } finally {
